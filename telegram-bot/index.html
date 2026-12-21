@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta name="description" content="Презентація Telegram-бота для автоматизації навчального розкладу з Google Docs, n8n та Telegram.">
+  <title>Telegram-бот навчального розкладу — Владислав Фантух</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0c0e;
+      --surface: #121416;
+      --surface-raised: #181b1e;
+      --text: #f0f0eb;
+      --muted: #929793;
+      --line: rgba(235, 239, 230, .12);
+      --accent: #c8f169;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --page-width: 1080px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    ::selection { background: var(--accent); color: var(--bg); }
+    .wrap { width: min(var(--page-width), calc(100% - 56px)); margin-inline: auto; }
+
+    .topbar {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 12, 14, .86);
+      backdrop-filter: blur(18px);
+    }
+    .nav {
+      display: flex;
+      min-height: 68px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -.03em;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--accent);
+      color: var(--bg);
+      font: 700 12px var(--mono);
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 20px; }
+    .nav-links a, .back-link {
+      color: #b7bbb6;
+      font-size: 11px;
+      text-decoration: none;
+      transition: color .2s ease;
+    }
+    .nav-links a:hover, .back-link:hover { color: var(--accent); }
+
+    .hero {
+      position: relative;
+      padding-block: clamp(72px, 11vw, 128px) 86px;
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero::after {
+      position: absolute;
+      z-index: -1;
+      top: -30%;
+      right: -9%;
+      width: min(660px, 70vw);
+      aspect-ratio: 1;
+      border: 1px solid rgba(200, 241, 105, .11);
+      border-radius: 50%;
+      box-shadow: 0 0 0 55px rgba(200, 241, 105, .018), 0 0 0 110px rgba(200, 241, 105, .012);
+      content: "";
+      animation: orbit 36s linear infinite;
+    }
+    .eyebrow, .section-kicker {
+      margin: 0 0 15px;
+      color: var(--accent);
+      font: 10px var(--mono);
+      letter-spacing: .13em;
+      text-transform: uppercase;
+    }
+    .eyebrow { display: flex; align-items: center; gap: 10px; }
+    .eyebrow::before { width: 24px; height: 1px; background: var(--accent); content: ""; }
+    h1 {
+      max-width: 900px;
+      margin: 0;
+      font-size: clamp(42px, 7vw, 78px);
+      font-weight: 560;
+      letter-spacing: -.075em;
+      line-height: 1.04;
+    }
+    h1 span { color: var(--accent); }
+    .hero-copy {
+      max-width: 690px;
+      margin: 22px 0 0;
+      color: #a4a8a2;
+      font-size: clamp(14px, 1.8vw, 17px);
+      line-height: 1.8;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+    .button {
+      display: inline-flex;
+      min-height: 43px;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 0 15px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform .2s ease, border-color .2s ease, background .2s ease;
+    }
+    .button:hover { transform: translateY(-2px); border-color: rgba(200, 241, 105, .6); }
+    .button-primary { border-color: var(--accent); background: var(--accent); color: #10120b; }
+    .button-primary:hover { background: #d7ff84; }
+
+    section { padding-block: 84px; border-bottom: 1px solid var(--line); }
+    .section-heading { margin-bottom: 30px; }
+    .section-kicker { margin-bottom: 10px; }
+    h2 {
+      margin: 0;
+      font-size: clamp(30px, 4.5vw, 46px);
+      font-weight: 540;
+      letter-spacing: -.06em;
+      line-height: 1.12;
+    }
+    .section-intro { max-width: 640px; margin: 13px 0 0; color: var(--muted); font-size: 13px; }
+    .overview-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+    .info-card {
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: linear-gradient(145deg, rgba(255,255,255,.025), transparent 70%);
+    }
+    .info-card .label { color: var(--accent); font: 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .info-card h3 { margin: 19px 0 8px; font-size: 17px; font-weight: 550; letter-spacing: -.03em; }
+    .info-card p { margin: 0; color: #aeb2ac; font-size: 12px; line-height: 1.8; }
+    .workflow-diagram {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .workflow-title {
+      margin: 32px 0 12px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 550;
+      letter-spacing: -.02em;
+    }
+    .workflow-title:first-of-type { margin-top: 0; }
+    .workflow-track {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 5px;
+    }
+    .workflow-step {
+      display: flex;
+      min-width: 0;
+      min-height: 105px;
+      flex: 1 1 0;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 10px;
+      padding: 11px;
+      border: 1px solid rgba(200, 241, 105, .18);
+      border-radius: 8px;
+      background: #151815;
+      color: var(--text);
+      cursor: pointer;
+      pointer-events: auto;
+      font-family: var(--sans);
+      text-align: left;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .workflow-step:hover { transform: translateY(-2px); border-color: rgba(200, 241, 105, .5); }
+    .workflow-step[aria-pressed="true"] { border-color: var(--accent); background: rgba(200, 241, 105, .08); }
+    .workflow-step.is-selected,
+    .workflow-step.is-selected:hover {
+      border: 2px solid #ffd84d;
+      background: rgba(255, 216, 77, .10);
+      box-shadow: 0 0 0 2px rgba(255, 216, 77, .10);
+    }
+    .workflow-step-index { color: var(--accent); font: 9px var(--mono); }
+    .workflow-step strong { font-size: 11px; font-weight: 550; line-height: 1.4; overflow-wrap: anywhere; }
+    .workflow-arrow { align-self: center; flex: 0 0 auto; color: var(--accent); font: 16px var(--mono); }
+    .workflow-detail {
+      display: flex;
+      min-height: 54px;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-left: 1px solid var(--accent);
+      background: rgba(200, 241, 105, .035);
+    }
+    .workflow-detail strong { flex: 0 0 auto; color: var(--accent); font: 10px var(--mono); }
+    .workflow-detail p { margin: 0; color: #b8bcb5; font-size: 11px; }
+    .flow-caption { margin: 13px 0 0; color: var(--muted); font-size: 11px; }
+
+    .features-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .feature {
+      display: flex;
+      min-height: 74px;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .feature-mark { color: var(--accent); font: 11px var(--mono); }
+    .feature p { margin: 0; color: #c3c6c0; font-size: 12px; }
+    .reminders { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+    .reminder {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 19px 21px;
+      border: 1px solid rgba(200, 241, 105, .24);
+      border-radius: 9px;
+      background: rgba(200, 241, 105, .035);
+    }
+    .reminder time { color: var(--accent); font: 23px var(--mono); white-space: nowrap; }
+    .reminder p { margin: 0; color: #b8bcb5; font-size: 11px; }
+    .tech-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .tech {
+      display: grid;
+      min-height: 82px;
+      place-items: center;
+      padding: 15px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: #d5d8d2;
+      font-size: 12px;
+      text-align: center;
+    }
+    .gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .screenshot { min-width: 0; margin: 0; }
+    .screenshot-slot {
+      position: relative;
+      display: grid;
+      min-height: 190px;
+      aspect-ratio: 4 / 3;
+      place-items: center;
+      overflow: hidden;
+      border: 1px dashed rgba(200, 241, 105, .3);
+      border-radius: 9px;
+      background: linear-gradient(145deg, #151815, #0f1110);
+    }
+    .screenshot-slot::before, .screenshot-slot::after {
+      position: absolute;
+      width: 130%;
+      height: 1px;
+      background: rgba(200, 241, 105, .08);
+      content: "";
+      transform: rotate(-24deg);
+    }
+    .screenshot-slot::after { transform: rotate(24deg); }
+    .screenshot-placeholder {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 1px solid rgba(200, 241, 105, .34);
+      border-radius: 12px;
+      background: #141712;
+      color: var(--accent);
+      font: 20px var(--mono);
+      box-shadow: 0 0 35px rgba(200, 241, 105, .1);
+    }
+    .screenshot-slot.is-image {
+      width: 100%;
+      padding: 0;
+      border-style: solid;
+      border-color: var(--line);
+      background: #101210;
+      cursor: zoom-in;
+      appearance: none;
+    }
+    .screenshot-slot.is-image::before,
+    .screenshot-slot.is-image::after { display: none; }
+    .screenshot-slot.is-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .image-lightbox {
+      width: min(92vw, 1100px);
+      max-width: 92vw;
+      max-height: 92vh;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #101210;
+      color: #d5d8d2;
+    }
+    .image-lightbox::backdrop {
+      background: rgba(6, 8, 7, .88);
+      backdrop-filter: blur(4px);
+    }
+    .image-lightbox img {
+      display: block;
+      width: 100%;
+      max-height: calc(92vh - 58px);
+      object-fit: contain;
+    }
+    .lightbox-caption {
+      display: flex;
+      min-height: 58px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 10px 14px 10px 18px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+    .lightbox-close {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      flex: 0 0 38px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 20px;
+    }
+    .screenshot figcaption { margin-top: 10px; color: var(--muted); font: 10px var(--mono); }
+    .results {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .result {
+      padding: 20px;
+      border-left: 1px solid var(--accent);
+      background: linear-gradient(90deg, rgba(200, 241, 105, .035), transparent);
+      color: #c2c6bf;
+      font-size: 12px;
+    }
+    .improvements-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .improvement {
+      display: flex;
+      min-height: 72px;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .improvement-index { flex: 0 0 auto; color: var(--accent); font: 10px var(--mono); }
+    .improvement p { margin: 0; color: #c3c6c0; font-size: 12px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .metric {
+      min-height: 144px;
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+    }
+    .metric-value { display: block; color: var(--accent); font: 27px var(--mono); letter-spacing: -.06em; }
+    .metric-label { display: block; margin-top: 11px; color: #b8bcb5; font-size: 11px; line-height: 1.6; }
+    .prospect {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      padding: 24px;
+      border: 1px solid rgba(200, 241, 105, .24);
+      border-radius: 10px;
+      background: linear-gradient(120deg, rgba(200, 241, 105, .055), transparent 70%);
+    }
+    .prospect-icon { flex: 0 0 auto; color: var(--accent); font: 18px var(--mono); }
+    .prospect h3 { margin: 0 0 6px; font-size: 15px; font-weight: 550; }
+    .prospect p { margin: 0; color: #b8bcb5; font-size: 12px; }
+    footer { padding-block: 24px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; color: var(--muted); font: 10px var(--mono); }
+    .footer-inner a { color: var(--accent); text-decoration: none; }
+    .reveal { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s ease; }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+    @keyframes orbit { to { transform: rotate(360deg); } }
+    @media (max-width: 760px) {
+      .wrap { width: min(var(--page-width), calc(100% - 40px)); }
+      .nav-links { gap: 12px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .workflow-diagram { padding: 12px; }
+      .workflow-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .workflow-step { min-height: 90px; padding: 9px; }
+      .workflow-step strong { font-size: 10px; }
+      .workflow-arrow { display: none; }
+      .workflow-detail { align-items: flex-start; flex-direction: column; gap: 5px; }
+      .tech-grid { grid-template-columns: repeat(3, 1fr); }
+      .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+      .screenshot-slot { min-height: 145px; }
+    }
+    @media (max-width: 540px) {
+      html { scroll-padding-top: 70px; }
+      .wrap { width: calc(100% - 36px); }
+      .nav { min-height: 62px; }
+      .brand { font-size: 11px; }
+      .nav-links { display: none; }
+      .hero { padding-block: 75px 66px; }
+      .hero::after { top: 5%; right: -58%; width: 420px; }
+      .hero-copy { font-size: 14px; }
+      section { padding-block: 66px; }
+      .overview-grid, .features-grid, .reminders, .gallery, .results { grid-template-columns: 1fr; }
+      .workflow-track { grid-template-columns: 1fr; gap: 7px; }
+      .workflow-step { min-height: 58px; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 10px 13px; }
+      .workflow-step strong { font-size: 11px; }
+      .workflow-arrow { display: block; height: 12px; justify-self: center; transform: rotate(90deg); }
+      .tech-grid { grid-template-columns: repeat(2, 1fr); }
+      .improvements-grid, .metrics-grid { grid-template-columns: 1fr; }
+      .screenshot-slot { min-height: 190px; }
+      .footer-inner { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Навігація сторінкою проєкту">
+      <a class="brand" href="../index.html#projects">
+        <span class="brand-mark">V.</span>
+        <span>Владислав Фантух <span style="color: var(--muted); font-weight: 400;">/ проєкт 002</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="#about">Про проєкт</a>
+        <a href="#workflow">Автоматизація</a>
+        <a href="#updates">Вдосконалення</a>
+        <a href="#metrics">Метрики</a>
+        <a href="#gallery">Галерея</a>
+        <a href="#results">Результати</a>
+        <a href="#prospects">Перспективи</a>
+      </div>
+      <a class="back-link" href="../index.html#projects">← Портфоліо</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow">PROJECT / 002 · TELEGRAM AUTOMATION</p>
+        <h1>Автоматизація<br>навчального <span>розкладу.</span></h1>
+        <p class="hero-copy">Telegram-бот для автоматичного отримання розкладу занять, консультацій, заліків та екзаменів із Google Docs — із нагадуваннями та фільтрацією за навчальною групою.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="https://t.me/fantukhbot" target="_blank" rel="noopener noreferrer">Відкрити Telegram-бот <span aria-hidden="true">↗</span></a>
+          <a class="button" href="../index.html#projects">Повернутися до портфоліо <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="about">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">01 / Опис проєкту</p>
+          <h2>Менше ручного пошуку.<br>Більше часу на навчання.</h2>
+          <p class="section-intro">Бот отримує дані з навчального розкладу в Google Docs, передає їх до автоматизації n8n та надсилає відповідні повідомлення у Telegram.</p>
+        </div>
+        <div class="overview-grid">
+          <article class="info-card reveal">
+            <span class="label">Про проєкт</span>
+            <h3>Навчальний розклад у Telegram</h3>
+            <p>Розроблено Telegram-бота для автоматичного отримання занять, консультацій, заліків та екзаменів. Розклад опрацьовується та фільтрується за навчальною групою, а важливі події надходять у Telegram як нагадування.</p>
+          </article>
+          <article class="info-card reveal">
+            <span class="label">Мета створення</span>
+            <h3>Автоматизувати інформування</h3>
+            <p>Зробити доступ до актуальних навчальних подій простішим і зменшити потребу перевіряти розклад вручну.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">02 / Принцип роботи автоматизації</p>
+          <h2>13 блоків. Два робочі процеси. Єдина система автоматизації.</h2>
+          <p class="section-intro">Натисніть на будь-який блок, щоб переглянути його короткий опис.</p>
+        </div>
+
+        <h3 class="workflow-title reveal">Робочий процес №1 — 5 блоків</h3>
+        <div class="workflow-diagram reveal" data-workflow>
+          <div class="workflow-track" role="group" aria-label="Послідовність блоків першого робочого процесу">
+            <button class="workflow-step" type="button" aria-pressed="true" aria-controls="workflow-1-detail" data-description="Запускає робочий процес за заданим розкладом.">
+              <span class="workflow-step-index">01 / 05</span><strong>Schedule Trigger</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-1-detail" data-description="Отримує документ із джерела Google Docs.">
+              <span class="workflow-step-index">02 / 05</span><strong>Get a document</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-1-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">03 / 05</span><strong>Code in JavaScript</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-1-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">04 / 05</span><strong>Code in JavaScript1</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-1-detail" data-description="Надсилає текстове повідомлення в Telegram.">
+              <span class="workflow-step-index">05 / 05</span><strong>Send a text message</strong>
+            </button>
+          </div>
+          <div class="workflow-detail" id="workflow-1-detail" aria-live="polite" aria-atomic="true">
+            <strong class="workflow-detail-index">БЛОК 01 / 05</strong>
+            <p class="workflow-detail-text">Запускає робочий процес за заданим розкладом.</p>
+          </div>
+        </div>
+
+        <h3 class="workflow-title reveal">Робочий процес №2 — 8 блоків</h3>
+        <div class="workflow-diagram reveal" data-workflow>
+          <div class="workflow-track" role="group" aria-label="Послідовність блоків другого робочого процесу">
+            <button class="workflow-step" type="button" aria-pressed="true" aria-controls="workflow-2-detail" data-description="Запускає робочий процес за заданим розкладом.">
+              <span class="workflow-step-index">01 / 08</span><strong>Schedule Trigger</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">02 / 08</span><strong>Code in JavaScript3</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Виконує HTTP-запит у межах автоматизації.">
+              <span class="workflow-step-index">03 / 08</span><strong>HTTP Request</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">04 / 08</span><strong>Code in JavaScript</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Отримує документ із джерела Google Docs.">
+              <span class="workflow-step-index">05 / 08</span><strong>Get a document</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">06 / 08</span><strong>Code in JavaScript1</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Блок JavaScript у сценарії n8n. Конкретну логіку коду не відомо.">
+              <span class="workflow-step-index">07 / 08</span><strong>Code in JavaScript2</strong>
+            </button>
+            <span class="workflow-arrow" aria-hidden="true">→</span>
+            <button class="workflow-step" type="button" aria-pressed="false" aria-controls="workflow-2-detail" data-description="Надсилає текстове повідомлення в Telegram.">
+              <span class="workflow-step-index">08 / 08</span><strong>Send a text message</strong>
+            </button>
+          </div>
+          <div class="workflow-detail" id="workflow-2-detail" aria-live="polite" aria-atomic="true">
+            <strong class="workflow-detail-index">БЛОК 01 / 08</strong>
+            <p class="workflow-detail-text">Запускає робочий процес за заданим розкладом.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="updates">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">03 / Оновлення проєкту</p>
+          <h2>Вдосконалення Telegram-бота<br>від 12.12.2026.</h2>
+          <p class="section-intro">Оновлення команд, обробки запитів та налаштувань автоматизації.</p>
+        </div>
+        <div class="improvements-grid">
+          <article class="improvement reveal"><span class="improvement-index">01</span><p>Активовано команду <code>/start</code> для отримання актуального навчального розкладу.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">02</span><p>Налаштовано перевірку нових команд кожну секунду.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">03</span><p>Реалізовано збереження <code>lastUpdateId</code> для запобігання повторному надсиланню повідомлень.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">04</span><p>Налаштовано параметр <code>offset</code> для Telegram Bot API.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">05</span><p>Встановлено часовий пояс <code>Europe/Kyiv</code>.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">06</span><p>Проведено успішне тестування автоматизації.</p></article>
+          <article class="improvement reveal"><span class="improvement-index">07</span><p>Опубліковано робочий процес у n8n.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="metrics">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">04 / Показники результативності</p>
+          <h2>Коротко про результат.</h2>
+        </div>
+        <div class="metrics-grid">
+          <article class="metric reveal"><span class="metric-value">1 секунда</span><span class="metric-label">Інтервал перевірки команд.</span></article>
+          <article class="metric reveal"><span class="metric-value">0</span><span class="metric-label">Повторних повідомлень під час тестування.</span></article>
+          <article class="metric reveal"><span class="metric-value">13 блоків</span><span class="metric-label">У двох робочих процесах автоматизації.</span></article>
+          <article class="metric reveal"><span class="metric-value">2 робочі процеси</span><span class="metric-label">Єдина система автоматизації розкладу.</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">05 / Основні функції</p>
+          <h2>Потрібне —<br>вчасно.</h2>
+        </div>
+        <div class="features-grid">
+          <article class="feature reveal"><span class="feature-mark">01</span><p>Автоматичне опрацювання навчального розкладу з Google Docs.</p></article>
+          <article class="feature reveal"><span class="feature-mark">02</span><p>Фільтрація занять та подій за навчальною групою.</p></article>
+          <article class="feature reveal"><span class="feature-mark">03</span><p>Автоматичне надсилання відповідних повідомлень у Telegram.</p></article>
+          <article class="feature reveal"><span class="feature-mark">04</span><p>Окремі нагадування до подій розкладу.</p></article>
+        </div>
+        <div class="reminders">
+          <article class="reminder reveal"><time datetime="07:30">07:30</time><p>Щоденне нагадування про розклад на день.</p></article>
+          <article class="reminder reveal"><time datetime="PT15M">−15 хв</time><p>Нагадування за 15 хвилин до початку події.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="technologies">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">06 / Технології</p>
+          <h2>Інструменти проєкту.</h2>
+        </div>
+        <div class="tech-grid">
+          <div class="tech reveal">n8n</div>
+          <div class="tech reveal">Docker</div>
+          <div class="tech reveal">JavaScript</div>
+          <div class="tech reveal">Telegram API</div>
+          <div class="tech reveal">Google Docs</div>
+        </div>
+        <p class="section-intro">Ця сторінка є статичною демонстрацією. Для роботи Telegram-бота потрібні запущений workflow в n8n, доступ до Google Docs і налаштовані облікові дані Telegram Bot API. GitHub Pages не запускає n8n чи бота.</p>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">07 / Галерея скриншотів</p>
+          <h2>Візуальні матеріали.</h2>
+          <p class="section-intro">Скриншоти реалізації та результатів роботи Telegram-бота. У трьох матеріалах персональні дані, розклад і посилання на зустрічі приховано.</p>
+        </div>
+        <div class="gallery">
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="workflow-image-button" aria-label="Збільшити архітектуру автоматизації Telegram-бота в n8n">
+              <img src="images/workflow.png" alt="Архітектура автоматизації Telegram-бота в n8n">
+            </button>
+            <figcaption>Архітектура автоматизації Telegram-бота в n8n</figcaption>
+          </figure>
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="telegram-start-image-button" aria-label="Збільшити скриншот отримання навчального розкладу за командою /start">
+              <img src="images/telegram-start.png" alt="Демонстрація команди /start; персональні дані та посилання приховано">
+            </button>
+            <figcaption>Команда /start — персональні дані та посилання приховано</figcaption>
+          </figure>
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="reminder-image-button" aria-label="Збільшити скриншот автоматичних нагадувань про навчальні заходи в Telegram">
+              <img src="images/reminder.png" alt="Демонстрація нагадувань у Telegram; персональні дані приховано">
+            </button>
+            <figcaption>Нагадування в Telegram — персональні дані приховано</figcaption>
+          </figure>
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="google-docs-image-button" aria-label="Збільшити скриншот джерела даних навчального розкладу в Google Docs">
+              <img src="images/google-docs.png" alt="Демонстрація документа Google Docs; його вміст приховано">
+            </button>
+            <figcaption>Google Docs — вміст документа приховано</figcaption>
+          </figure>
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="executions-image-button" aria-label="Збільшити скриншот історії виконання автоматизації в n8n">
+              <img src="images/executions.png" alt="Історія виконання автоматизації в n8n">
+            </button>
+            <figcaption>Історія виконання автоматизації в n8n</figcaption>
+          </figure>
+          <figure class="screenshot reveal">
+            <button class="screenshot-slot is-image" type="button" id="bot-architecture-image-button" aria-label="Збільшити скриншот структури та принципу роботи Telegram-бота">
+              <img src="images/bot-architecture.png" alt="Структура та принцип роботи Telegram-бота">
+            </button>
+            <figcaption>Структура та принцип роботи Telegram-бота</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="results">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">08 / Результати виконаної роботи</p>
+          <h2>Зібрано в єдиний процес.</h2>
+          <p class="section-intro">У межах проєкту створено автоматизацію навчального розкладу з надсиланням групових оновлень та нагадувань у Telegram.</p>
+        </div>
+        <div class="results">
+          <div class="result reveal">Підготовлено потік даних від Google Docs через n8n до Telegram.</div>
+          <div class="result reveal">Передбачено обробку розкладу та фільтрацію подій за навчальною групою.</div>
+          <div class="result reveal">Описано щоденний графік і нагадування перед початком подій.</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="prospects">
+      <div class="wrap">
+        <div class="section-heading reveal">
+          <p class="section-kicker">09 / Перспективи розвитку</p>
+          <h2>Наступний крок — хмара.</h2>
+        </div>
+        <article class="prospect reveal">
+          <span class="prospect-icon" aria-hidden="true">↗</span>
+          <div>
+            <h3>Перенесення n8n на хмарний сервер</h3>
+            <p>План розвитку — перенести n8n на хмарний сервер, щоб Telegram-бот міг працювати цілодобово, навіть коли комп’ютер вимкнений.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner wrap">
+      <span>© 2026 Владислав Фантух · Telegram-бот навчального розкладу</span>
+      <a href="../index.html#projects">← Повернутися до портфоліо</a>
+    </div>
+  </footer>
+
+  <dialog class="image-lightbox" id="workflow-lightbox" aria-label="Збільшене зображення">
+    <div class="lightbox-caption">
+      <span>Архітектура автоматизації Telegram-бота в n8n</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/workflow.png" alt="Архітектура автоматизації Telegram-бота в n8n">
+  </dialog>
+  <dialog class="image-lightbox" id="telegram-start-lightbox" aria-label="Збільшений скриншот">
+    <div class="lightbox-caption">
+      <span>Отримання актуального навчального розкладу за командою /start</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/telegram-start.png" alt="Демонстрація команди /start; персональні дані та посилання приховано">
+  </dialog>
+  <dialog class="image-lightbox" id="reminder-lightbox" aria-label="Збільшений скриншот">
+    <div class="lightbox-caption">
+      <span>Автоматичні нагадування про навчальні заходи в Telegram</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/reminder.png" alt="Демонстрація нагадувань у Telegram; персональні дані приховано">
+  </dialog>
+  <dialog class="image-lightbox" id="google-docs-lightbox" aria-label="Збільшений скриншот">
+    <div class="lightbox-caption">
+      <span>Google Docs — джерело даних навчального розкладу</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/google-docs.png" alt="Демонстрація документа Google Docs; його вміст приховано">
+  </dialog>
+  <dialog class="image-lightbox" id="executions-lightbox" aria-label="Збільшений скриншот">
+    <div class="lightbox-caption">
+      <span>Історія виконання автоматизації в n8n</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/executions.png" alt="Історія виконання автоматизації в n8n">
+  </dialog>
+  <dialog class="image-lightbox" id="bot-architecture-lightbox" aria-label="Збільшений скриншот">
+    <div class="lightbox-caption">
+      <span>Структура та принцип роботи Telegram-бота</span>
+      <button class="lightbox-close" type="button" aria-label="Закрити">×</button>
+    </div>
+    <img src="images/bot-architecture.png" alt="Структура та принцип роботи Telegram-бота">
+  </dialog>
+
+  <script>
+    const revealItems = document.querySelectorAll(".reveal");
+    const workflowImageButton = document.getElementById("workflow-image-button");
+    const workflowLightbox = document.getElementById("workflow-lightbox");
+    const lightboxClose = workflowLightbox.querySelector(".lightbox-close");
+    const telegramStartImageButton = document.getElementById("telegram-start-image-button");
+    const telegramStartLightbox = document.getElementById("telegram-start-lightbox");
+    const telegramStartLightboxClose = telegramStartLightbox.querySelector(".lightbox-close");
+    const reminderImageButton = document.getElementById("reminder-image-button");
+    const reminderLightbox = document.getElementById("reminder-lightbox");
+    const reminderLightboxClose = reminderLightbox.querySelector(".lightbox-close");
+    const googleDocsImageButton = document.getElementById("google-docs-image-button");
+    const googleDocsLightbox = document.getElementById("google-docs-lightbox");
+    const googleDocsLightboxClose = googleDocsLightbox.querySelector(".lightbox-close");
+    const executionsImageButton = document.getElementById("executions-image-button");
+    const executionsLightbox = document.getElementById("executions-lightbox");
+    const executionsLightboxClose = executionsLightbox.querySelector(".lightbox-close");
+    const botArchitectureImageButton = document.getElementById("bot-architecture-image-button");
+    const botArchitectureLightbox = document.getElementById("bot-architecture-lightbox");
+    const botArchitectureLightboxClose = botArchitectureLightbox.querySelector(".lightbox-close");
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    workflowImageButton.addEventListener("click", () => {
+      if (typeof workflowLightbox.showModal === "function") {
+        workflowLightbox.showModal();
+      } else {
+        workflowLightbox.setAttribute("open", "");
+      }
+    });
+
+    lightboxClose.addEventListener("click", () => workflowLightbox.close());
+
+    workflowLightbox.addEventListener("click", (event) => {
+      if (event.target === workflowLightbox) {
+        workflowLightbox.close();
+      }
+    });
+
+    telegramStartImageButton.addEventListener("click", () => {
+      if (typeof telegramStartLightbox.showModal === "function") {
+        telegramStartLightbox.showModal();
+      } else {
+        telegramStartLightbox.setAttribute("open", "");
+      }
+    });
+
+    telegramStartLightboxClose.addEventListener("click", () => telegramStartLightbox.close());
+
+    telegramStartLightbox.addEventListener("click", (event) => {
+      if (event.target === telegramStartLightbox) {
+        telegramStartLightbox.close();
+      }
+    });
+
+    reminderImageButton.addEventListener("click", () => {
+      if (typeof reminderLightbox.showModal === "function") {
+        reminderLightbox.showModal();
+      } else {
+        reminderLightbox.setAttribute("open", "");
+      }
+    });
+
+    reminderLightboxClose.addEventListener("click", () => reminderLightbox.close());
+
+    reminderLightbox.addEventListener("click", (event) => {
+      if (event.target === reminderLightbox) {
+        reminderLightbox.close();
+      }
+    });
+
+    googleDocsImageButton.addEventListener("click", () => {
+      if (typeof googleDocsLightbox.showModal === "function") {
+        googleDocsLightbox.showModal();
+      } else {
+        googleDocsLightbox.setAttribute("open", "");
+      }
+    });
+
+    googleDocsLightboxClose.addEventListener("click", () => googleDocsLightbox.close());
+
+    googleDocsLightbox.addEventListener("click", (event) => {
+      if (event.target === googleDocsLightbox) {
+        googleDocsLightbox.close();
+      }
+    });
+
+    executionsImageButton.addEventListener("click", () => {
+      if (typeof executionsLightbox.showModal === "function") {
+        executionsLightbox.showModal();
+      } else {
+        executionsLightbox.setAttribute("open", "");
+      }
+    });
+
+    executionsLightboxClose.addEventListener("click", () => executionsLightbox.close());
+
+    executionsLightbox.addEventListener("click", (event) => {
+      if (event.target === executionsLightbox) {
+        executionsLightbox.close();
+      }
+    });
+
+    botArchitectureImageButton.addEventListener("click", () => {
+      if (typeof botArchitectureLightbox.showModal === "function") {
+        botArchitectureLightbox.showModal();
+      } else {
+        botArchitectureLightbox.setAttribute("open", "");
+      }
+    });
+
+    botArchitectureLightboxClose.addEventListener("click", () => botArchitectureLightbox.close());
+
+    botArchitectureLightbox.addEventListener("click", (event) => {
+      if (event.target === botArchitectureLightbox) {
+        botArchitectureLightbox.close();
+      }
+    });
+
+    document.querySelectorAll("[data-workflow]").forEach((diagram) => {
+      const steps = Array.from(diagram.querySelectorAll(".workflow-step"));
+      const detailIndex = diagram.querySelector(".workflow-detail-index");
+      const detailText = diagram.querySelector(".workflow-detail-text");
+      if (!steps.length || !detailIndex || !detailText) return;
+
+      const selectStep = (step) => {
+        const index = steps.indexOf(step);
+        if (index < 0) return;
+
+        steps.forEach((item) => {
+          const isActive = item === step;
+          item.setAttribute("aria-pressed", String(isActive));
+          item.classList.toggle("is-selected", isActive);
+        });
+
+        detailIndex.textContent = `БЛОК ${String(index + 1).padStart(2, "0")} / ${String(steps.length).padStart(2, "0")}`;
+        detailText.textContent = step.dataset.description || "";
+      };
+
+      diagram.addEventListener("click", (event) => {
+        const step = event.target.closest(".workflow-step");
+        if (step && steps.includes(step)) selectStep(step);
+      });
+
+      selectStep(steps.find((step) => step.getAttribute("aria-pressed") === "true") || steps[0]);
+    });
+
+    if ("IntersectionObserver" in window && !prefersReducedMotion) {
+      const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      revealItems.forEach((item) => observer.observe(item));
+    } else {
+      revealItems.forEach((item) => item.classList.add("is-visible"));
+    }
+  </script>
+</body>
+</html>

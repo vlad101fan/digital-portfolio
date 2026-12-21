@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0c0e">
+  <meta name="description" content="MediaCheck AI 5.0 — навчальний прототип для структурованого аналізу новин і пошуку пов'язаних публікацій.">
+  <title>MediaCheck AI 5.0 — Владислав Фантух</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0c0e;
+      --surface: #121416;
+      --surface-raised: #181b1e;
+      --text: #f0f0eb;
+      --muted: #929793;
+      --line: rgba(235, 239, 230, .12);
+      --accent: #c8f169;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --page-width: 1080px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 86px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    a:focus-visible, button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+    ::selection { background: var(--accent); color: var(--bg); }
+    .wrap { width: min(var(--page-width), calc(100% - 56px)); margin-inline: auto; }
+    .topbar {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 12, 14, .88);
+      backdrop-filter: blur(18px);
+    }
+    .nav {
+      display: flex;
+      min-height: 68px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 650;
+      letter-spacing: -.03em;
+      text-decoration: none;
+    }
+    .brand-mark {
+      display: grid;
+      width: 28px;
+      height: 28px;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--accent);
+      color: var(--bg);
+      font: 700 13px var(--mono);
+    }
+    .back-link {
+      color: #b7bbb6;
+      font-size: 12px;
+      text-decoration: none;
+    }
+    .back-link:hover { color: var(--accent); }
+    .hero {
+      position: relative;
+      display: grid;
+      min-height: 570px;
+      grid-template-columns: 1.12fr .88fr;
+      align-items: center;
+      gap: 44px;
+      padding-block: 90px 86px;
+      overflow: hidden;
+    }
+    .hero::after {
+      position: absolute;
+      z-index: -1;
+      top: 4%;
+      right: -17%;
+      width: 590px;
+      aspect-ratio: 1;
+      border: 1px solid rgba(200, 241, 105, .11);
+      border-radius: 50%;
+      box-shadow: 0 0 0 48px rgba(200, 241, 105, .018), 0 0 0 100px rgba(200, 241, 105, .012);
+      content: "";
+    }
+    .eyebrow, .kicker {
+      margin: 0;
+      color: var(--accent);
+      font: 10px var(--mono);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .eyebrow { display: flex; align-items: center; gap: 10px; margin-bottom: 23px; }
+    .eyebrow::before { width: 24px; height: 1px; background: var(--accent); content: ""; }
+    h1 {
+      margin: 0;
+      font-size: clamp(54px, 8vw, 94px);
+      font-weight: 560;
+      letter-spacing: -.085em;
+      line-height: .96;
+    }
+    h1 span { color: var(--accent); }
+    .hero-copy {
+      max-width: 530px;
+      margin: 24px 0 0;
+      color: #a4a8a2;
+      font-size: clamp(14px, 1.6vw, 17px);
+      line-height: 1.85;
+    }
+    .author-line { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+    .author-line span, .tag {
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      color: #c1c5be;
+      font: 10px var(--mono);
+    }
+    .hero-art {
+      position: relative;
+      display: grid;
+      min-height: 310px;
+      place-items: center;
+    }
+    .signal-card {
+      position: relative;
+      width: min(100%, 390px);
+      padding: 24px;
+      border: 1px solid rgba(200, 241, 105, .3);
+      border-radius: 12px;
+      background: linear-gradient(145deg, rgba(200, 241, 105, .07), rgba(18, 20, 22, .96) 58%);
+      box-shadow: 0 25px 90px rgba(0, 0, 0, .35);
+    }
+    .signal-top { display: flex; justify-content: space-between; color: var(--muted); font: 10px var(--mono); }
+    .signal-mark {
+      display: grid;
+      width: 82px;
+      height: 82px;
+      margin: 33px auto 27px;
+      place-items: center;
+      border: 1px solid rgba(200, 241, 105, .55);
+      border-radius: 50%;
+      color: var(--accent);
+      font: 36px var(--mono);
+      box-shadow: 0 0 42px rgba(200, 241, 105, .09), inset 0 0 25px rgba(200, 241, 105, .05);
+    }
+    .signal-bars { display: grid; gap: 8px; }
+    .signal-bars i { display: block; height: 5px; border-radius: 4px; background: #252a25; }
+    .signal-bars i:nth-child(1) { width: 88%; background: linear-gradient(90deg, var(--accent) 0 46%, #252a25 46%); }
+    .signal-bars i:nth-child(2) { width: 68%; }
+    .signal-bars i:nth-child(3) { width: 78%; }
+    .signal-caption { display: flex; justify-content: space-between; margin-top: 18px; color: var(--muted); font: 9px var(--mono); }
+    section { padding-block: 76px; border-top: 1px solid var(--line); }
+    .section-heading {
+      display: grid;
+      grid-template-columns: .8fr 1.2fr;
+      align-items: end;
+      gap: 30px;
+      margin-bottom: 34px;
+    }
+    h2 {
+      margin: 12px 0 0;
+      font-size: clamp(34px, 5vw, 55px);
+      font-weight: 540;
+      letter-spacing: -.07em;
+      line-height: 1.04;
+    }
+    .section-intro { max-width: 620px; margin: 0; color: #a4a8a2; font-size: 14px; line-height: 1.85; }
+    .about-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 14px; }
+    .panel {
+      padding: 25px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+    .panel h3 { margin: 0 0 13px; font-size: 16px; font-weight: 560; }
+    .panel p { margin: 0; color: #a4a8a2; font-size: 12px; line-height: 1.9; }
+    .purpose {
+      display: flex;
+      min-height: 100%;
+      flex-direction: column;
+      justify-content: space-between;
+      background: linear-gradient(145deg, rgba(200, 241, 105, .08), var(--surface) 66%);
+    }
+    .purpose .quote-mark { color: var(--accent); font: 35px var(--mono); }
+    .feature-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .feature {
+      min-height: 172px;
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: linear-gradient(145deg, rgba(255,255,255,.025), transparent 75%);
+    }
+    .feature-num { color: var(--accent); font: 10px var(--mono); }
+    .feature h3 { margin: 21px 0 7px; font-size: 14px; font-weight: 560; }
+    .feature p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; }
+    .workflow {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .flow-step {
+      position: relative;
+      min-height: 148px;
+      padding: 17px 15px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .flow-step:not(:last-child)::after {
+      position: absolute;
+      top: 27px;
+      right: -13px;
+      z-index: 1;
+      color: var(--accent);
+      content: "→";
+      font: 14px var(--mono);
+    }
+    .flow-step:hover { transform: translateY(-2px); border-color: rgba(200, 241, 105, .45); }
+    .flow-step[aria-pressed="true"] { border-color: var(--accent); background: rgba(200, 241, 105, .07); }
+    .step-num { display: block; color: var(--accent); font: 10px var(--mono); }
+    .step-title { display: block; margin-top: 19px; font-size: 12px; font-weight: 620; }
+    .step-hint { display: block; margin-top: 5px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .flow-detail {
+      min-height: 88px;
+      margin-top: 12px;
+      padding: 19px 21px;
+      border-left: 2px solid var(--accent);
+      background: var(--surface);
+      color: #bbc0b8;
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    .stack-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .stack-item {
+      min-height: 105px;
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface);
+    }
+    .stack-item strong { display: block; color: var(--text); font-size: 12px; font-weight: 580; }
+    .stack-item span { display: block; margin-top: 7px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .gallery-item { margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+    .gallery-preview {
+      position: relative;
+      display: block;
+      width: 100%;
+      padding: 0;
+      border: 0;
+      background: #0b0c0e;
+      cursor: zoom-in;
+      text-align: left;
+    }
+    .gallery-preview img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; transition: transform .25s ease; }
+    .gallery-preview:hover img { transform: scale(1.025); }
+    .zoom-hint {
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      padding: 5px 7px;
+      border: 1px solid rgba(200, 241, 105, .28);
+      border-radius: 4px;
+      background: rgba(11, 12, 14, .82);
+      color: var(--accent);
+      font: 9px var(--mono);
+    }
+    .gallery-item figcaption { min-height: 60px; padding: 12px 13px; color: #c1c5be; font-size: 11px; line-height: 1.6; }
+    .image-dialog {
+      width: min(1100px, calc(100vw - 32px));
+      max-height: calc(100dvh - 32px);
+      margin: auto;
+      padding: 14px;
+      overflow: auto;
+      border: 1px solid rgba(200, 241, 105, .35);
+      border-radius: 12px;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 24px 100px rgba(0, 0, 0, .6);
+    }
+    .image-dialog::backdrop { background: rgba(0, 0, 0, .84); backdrop-filter: blur(5px); }
+    .dialog-close-row { display: flex; justify-content: flex-end; }
+    .dialog-close {
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface-raised);
+      color: var(--text);
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .dialog-close:hover { border-color: var(--accent); color: var(--accent); }
+    .image-dialog img { display: block; max-width: 100%; max-height: calc(100dvh - 112px); margin: 0 auto; object-fit: contain; }
+    .image-dialog figcaption { margin-top: 10px; color: #c1c5be; font-size: 12px; text-align: center; }
+    .outcome-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .outcome-list { display: grid; gap: 11px; margin: 0; padding: 0; list-style: none; }
+    .outcome-list li { position: relative; padding-left: 19px; color: #b7bbb6; font-size: 12px; line-height: 1.75; }
+    .outcome-list li::before { position: absolute; left: 0; color: var(--accent); content: "↗"; font-family: var(--mono); }
+    .caveat { margin-top: 14px; padding: 15px 17px; border: 1px solid rgba(200, 241, 105, .18); border-radius: 7px; color: #b7bbb6; font-size: 11px; line-height: 1.75; }
+    footer { padding-block: 25px 35px; color: var(--muted); font-size: 10px; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 15px; }
+    @media (max-width: 850px) {
+      .hero { min-height: 0; gap: 24px; padding-block: 76px; }
+      .hero-art { min-height: 270px; }
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .workflow { grid-template-columns: repeat(3, 1fr); }
+      .flow-step:not(:last-child)::after { display: none; }
+      .stack-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 600px) {
+      html { scroll-padding-top: 70px; }
+      .wrap { width: calc(100% - 36px); }
+      .nav { min-height: 60px; }
+      .brand { font-size: 12px; }
+      .back-link { font-size: 10px; }
+      .hero { display: block; padding-block: 70px 58px; }
+      h1 { font-size: clamp(54px, 16vw, 78px); }
+      .hero-copy { margin-top: 19px; font-size: 14px; }
+      .hero-art { min-height: 260px; margin-top: 28px; }
+      section { padding-block: 59px; }
+      .section-heading { display: block; margin-bottom: 24px; }
+      h2 { font-size: 39px; }
+      .section-intro { margin-top: 15px; font-size: 12px; }
+      .about-grid, .outcome-grid { grid-template-columns: 1fr; }
+      .panel { padding: 20px; }
+      .feature-grid { grid-template-columns: 1fr; }
+      .feature { min-height: 0; }
+      .feature h3 { margin-top: 14px; }
+      .workflow { grid-template-columns: 1fr; }
+      .flow-step { min-height: 95px; }
+      .step-title { margin-top: 10px; }
+      .stack-grid { grid-template-columns: repeat(2, 1fr); }
+      .gallery-grid { grid-template-columns: 1fr; }
+      .gallery-item figcaption { min-height: 0; }
+      .footer-inner { flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="Основна навігація">
+      <a class="brand" href="../index.html"><span class="brand-mark">V</span>Владислав Фантух</a>
+      <a class="back-link" href="../index.html#projects">← Усі проєкти</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="hero wrap">
+      <div>
+        <p class="eyebrow">PROJECT / 003 · Навчальний прототип</p>
+        <h1>MediaCheck<br><span>AI 5.0</span></h1>
+        <p class="hero-copy">Помічник з медіаграмотності, який структурує аналіз тексту новини, шукає пов’язані публікації та передає матеріал локальній мовній моделі для додаткового аналізу.</p>
+        <div class="author-line"><span>Автор · Владислав Фантух</span><span>Медіаосвіта</span></div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="signal-card">
+          <div class="signal-top"><span>MEDIACHECK / 5.0</span><span>ANALYSIS FLOW</span></div>
+          <div class="signal-mark">↗</div>
+          <div class="signal-bars"><i></i><i></i><i></i></div>
+          <div class="signal-caption"><span>TEXT · SOURCES · CONTEXT</span><span>01—09</span></div>
+        </div>
+      </div>
+    </div>
+
+    <section id="about">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">01 / Про проєкт</p><h2>Інструмент для<br>уважного читання.</h2></div>
+          <p class="section-intro">MediaCheck AI 5.0 — навчальний прототип для попереднього розбору новинного тексту. Він поєднує прості текстові евристики, пошук заголовків у Google News RSS і запит до локальної моделі Ollama.</p>
+        </div>
+        <div class="about-grid">
+          <article class="panel">
+            <h3>Мета створення</h3>
+            <p>Показати, як цифрові інструменти можуть допомогти читачеві розкласти новину на твердження, оцінні вислови й можливі емоційні маркери, а також перейти до пошуку пов’язаних матеріалів. Результат задуманий як допоміжний матеріал для подальшої перевірки людиною, а не як автоматичний вердикт про правдивість.</p>
+          </article>
+          <article class="panel purpose">
+            <span class="quote-mark" aria-hidden="true">“</span>
+            <p>Пов’язані заголовки дають напрям для перевірки, але самі по собі не доводять правдивість новини.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">02 / Можливості</p><h2>Що вже<br>реалізовано.</h2></div>
+          <p class="section-intro">Наведені функції відповідають реалізації MediaCheck AI 5.0: аналізатор приймає текст, формує кілька секцій результатів і окремо звертається до RSS та локального AI-сервісу.</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature"><span class="feature-num">01</span><h3>Ввід і зразок</h3><p>Поле для тексту новини, необов’язкове посилання та ключові слова. Є приклад тестової новини й кнопка очищення.</p></article>
+          <article class="feature"><span class="feature-num">02</span><h3>Структурований розбір</h3><p>Показує кількість символів і речень, виділяє можливі твердження, оцінні судження та збіги з набором маркерів.</p></article>
+          <article class="feature"><span class="feature-num">03</span><h3>Підказка редактору</h3><p>Формує варіант тексту без окремих емоційних фраз із приміткою про потребу редакторської перевірки.</p></article>
+          <article class="feature"><span class="feature-num">04</span><h3>Пошук публікацій</h3><p>Шукає до 10 пов’язаних матеріалів через Google News RSS. Запит можна вказати або сформувати з тексту.</p></article>
+          <article class="feature"><span class="feature-num">05</span><h3>Локальний аналіз ШІ</h3><p>Надсилає текст і знайдені заголовки до Qwen 2.5:7b через Ollama на локальному комп’ютері.</p></article>
+          <article class="feature"><span class="feature-num">06</span><h3>Посилання та звіт</h3><p>Додає ручний пошук у Google, Google News і Bing та дозволяє зберегти зведення результатів у TXT.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="workflow">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">03 / Принцип роботи</p><h2>Від тексту<br>до напрямів перевірки.</h2></div>
+          <p class="section-intro">Оберіть крок схеми, щоб побачити, що саме виконує застосунок. У разі недоступності зовнішнього пошуку або локальної моделі результат повідомляє про це й пропонує ручну перевірку.</p>
+        </div>
+        <div class="workflow" role="group" aria-label="Інтерактивна схема принципу роботи">
+          <button class="flow-step" type="button" aria-pressed="true" data-detail="Користувач вставляє текст новини. Посилання та ключові слова можна додати окремо; текст є обов’язковим для запуску аналізу.">
+            <span class="step-num">STEP / 01</span><span class="step-title">Вхідні дані</span><span class="step-hint">Текст · URL · запит</span>
+          </button>
+          <button class="flow-step" type="button" aria-pressed="false" data-detail="Клієнт рахує символи й речення, евристично розділяє частину оцінних фраз і тверджень та шукає збіги з фіксованим списком маркерів.">
+            <span class="step-num">STEP / 02</span><span class="step-title">Текстовий розбір</span><span class="step-hint">Структура · маркери</span>
+          </button>
+          <button class="flow-step" type="button" aria-pressed="false" data-detail="Для запиту використовуються введені ключові слова, перше виділене твердження або текст новини. Сервер читає Google News RSS; пошук кешується на 5 хвилин.">
+            <span class="step-num">STEP / 03</span><span class="step-title">Google News RSS</span><span class="step-hint">До 10 заголовків</span>
+          </button>
+          <button class="flow-step" type="button" aria-pressed="false" data-detail="Текст (до 6000 символів) і знайдені заголовки передаються локальній моделі Qwen 2.5:7b через Ollama. Модель отримує вказівку не вважати заголовки доказом і не вигадувати фактів.">
+            <span class="step-num">STEP / 04</span><span class="step-title">Локальний Qwen</span><span class="step-hint">Додатковий аналіз</span>
+          </button>
+          <button class="flow-step" type="button" aria-pressed="false" data-detail="Інтерфейс показує окремі секції аналізу, заголовки з джерелами й датами, висновок із застереженням і посилання для ручного пошуку. Результати можна експортувати у TXT.">
+            <span class="step-num">STEP / 05</span><span class="step-title">Результат</span><span class="step-hint">Підказки · TXT</span>
+          </button>
+        </div>
+        <div class="flow-detail" id="flow-detail" aria-live="polite">Користувач вставляє текст новини. Посилання та ключові слова можна додати окремо; текст є обов’язковим для запуску аналізу.</div>
+      </div>
+    </section>
+
+    <section id="technology">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">04 / Технології</p><h2>Інструменти<br>прототипу.</h2></div>
+          <p class="section-intro">Перелік складено за вихідним кодом версії 5.0. Сервер використовує вбудовані можливості Node.js; окремих сторонніх пакетів у цій реалізації немає.</p>
+        </div>
+        <div class="stack-grid">
+          <div class="stack-item"><strong>HTML</strong><span>Структура інтерфейсу</span></div>
+          <div class="stack-item"><strong>CSS</strong><span>Стилі сторінки застосунку</span></div>
+          <div class="stack-item"><strong>JavaScript</strong><span>Клієнтська логіка аналізу</span></div>
+          <div class="stack-item"><strong>Node.js · HTTP</strong><span>Локальний сервер та API-маршрути</span></div>
+          <div class="stack-item"><strong>Google News RSS</strong><span>Автоматичний пошук пов’язаних публікацій</span></div>
+          <div class="stack-item"><strong>Ollama · Qwen 2.5:7b</strong><span>Локальний запит до мовної моделі</span></div>
+        </div>
+        <p class="section-intro">Ця сторінка портфоліо є статичною демонстрацією. Для роботи самого MediaCheck AI потрібен сервер Node.js з маршрутами <code>/search</code> і <code>/ai</code>, доступ до Google News RSS та локально запущений Ollama з моделлю Qwen. GitHub Pages не запускає ці серверні компоненти.</p>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">05 / Демонстрація</p><h2>MediaCheck<br>у роботі.</h2></div>
+          <p class="section-intro">Реальні скриншоти інтерфейсу, результатів аналізу інформації та відповіді локальної моделі Qwen. Натисніть зображення, щоб переглянути його у збільшеному вигляді.</p>
+        </div>
+        <div class="gallery-grid" aria-label="Скриншоти MediaCheck AI 5.0">
+          <figure class="gallery-item">
+            <button class="gallery-preview" type="button" data-caption="Інтерфейс застосунку MediaCheck AI 5.0" aria-label="Збільшити скриншот: інтерфейс застосунку">
+              <img src="./mediacheck-01.png" alt="Інтерфейс MediaCheck AI 5.0 з формою введення новини" loading="lazy">
+              <span class="zoom-hint" aria-hidden="true">Збільшити ↗</span>
+            </button>
+            <figcaption>Інтерфейс застосунку</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <button class="gallery-preview" type="button" data-caption="Результати аналізу інформації" aria-label="Збільшити скриншот: результати аналізу інформації">
+              <img src="./mediacheck-02.png" alt="Результати аналізу інформації та пов’язані публікації" loading="lazy">
+              <span class="zoom-hint" aria-hidden="true">Збільшити ↗</span>
+            </button>
+            <figcaption>Результати аналізу інформації</figcaption>
+          </figure>
+          <figure class="gallery-item">
+            <button class="gallery-preview" type="button" data-caption="Результати аналізу локальною моделлю штучного інтелекту Qwen" aria-label="Збільшити скриншот: результати аналізу локальною моделлю Qwen">
+              <img src="./mediacheck-03.png" alt="Результати аналізу новини локальною моделлю штучного інтелекту Qwen" loading="lazy">
+              <span class="zoom-hint" aria-hidden="true">Збільшити ↗</span>
+            </button>
+            <figcaption>Результати аналізу локальною моделлю штучного інтелекту Qwen</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <dialog class="image-dialog" aria-label="Збільшений скриншот MediaCheck AI 5.0">
+      <div class="dialog-close-row"><button class="dialog-close" type="button" aria-label="Закрити збільшене зображення">×</button></div>
+      <figure>
+        <img class="dialog-image" src="" alt="">
+        <figcaption class="dialog-caption"></figcaption>
+      </figure>
+    </dialog>
+
+    <section id="outlook">
+      <div class="wrap">
+        <div class="section-heading">
+          <div><p class="kicker">06 / Результат і розвиток</p><h2>Основа для<br>подальшої роботи.</h2></div>
+          <p class="section-intro">Реалізований результат — навчальний прототип, що формує структурований розбір тексту та поєднує його з пошуком заголовків і локальним AI-запитом.</p>
+        </div>
+        <div class="outcome-grid">
+          <article class="panel">
+            <h3>Що дає поточна версія</h3>
+            <ul class="outcome-list">
+              <li>Єдина форма для тексту новини, посилання та пошукового запиту.</li>
+              <li>Окремі блоки з евристичними підказками, публікаціями RSS і відповіддю локальної моделі.</li>
+              <li>Застереження, що достовірність не встановлена, та експорт результатів у текстовий файл.</li>
+            </ul>
+            <div class="caveat">Це не автоматична перевірка фактів: URL не завантажується для аналізу, а знайдені RSS-записи містять заголовки, джерела й дати, не повні статті.</div>
+          </article>
+          <article class="panel">
+            <h3>Можливі наступні кроки</h3>
+            <ul class="outcome-list">
+              <li>Розширити й налаштувати набір мовних маркерів та перевірити якість евристик.</li>
+              <li>Додати прозоре порівняння джерел і зручне відображення походження матеріалів.</li>
+              <li>Покращити обробку помилок і сценарії роботи, коли локальна модель чи RSS недоступні.</li>
+              <li>Доповнити скриншоти описом сценаріїв використання.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-inner wrap"><span>MediaCheck AI 5.0 · Навчальний проєкт з медіаосвіти</span><a class="back-link" href="../index.html#projects">← Повернутися до портфоліо</a></div>
+  </footer>
+  <script>
+    const flowSteps = document.querySelectorAll('.flow-step');
+    const flowDetail = document.getElementById('flow-detail');
+
+    flowSteps.forEach(step => {
+      step.addEventListener('click', () => {
+        flowSteps.forEach(item => item.setAttribute('aria-pressed', String(item === step)));
+        flowDetail.textContent = step.dataset.detail;
+      });
+    });
+
+    const imageDialog = document.querySelector('.image-dialog');
+    const dialogImage = imageDialog.querySelector('.dialog-image');
+    const dialogCaption = imageDialog.querySelector('.dialog-caption');
+
+    document.querySelectorAll('.gallery-preview').forEach(button => {
+      button.addEventListener('click', () => {
+        const preview = button.querySelector('img');
+        dialogImage.src = preview.src;
+        dialogImage.alt = preview.alt;
+        dialogCaption.textContent = button.dataset.caption;
+        imageDialog.showModal();
+      });
+    });
+
+    imageDialog.querySelector('.dialog-close').addEventListener('click', () => imageDialog.close());
+    imageDialog.addEventListener('click', event => {
+      if (event.target === imageDialog) imageDialog.close();
+    });
+  </script>
+</body>
+</html>

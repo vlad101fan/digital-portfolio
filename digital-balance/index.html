@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Digital Balance Dashboard</title>
+  <style>
+    :root{
+      --bg:#050816;
+      --card:#111827;
+      --accent:#34d399;
+      --accent2:#6366f1;
+      --danger:#f97373;
+      --warn:#facc15;
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      background:radial-gradient(circle at top,#1f2937 0, #050816 45%, #030712 100%);
+      color:var(--text);
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+    header{
+      padding:20px 40px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      backdrop-filter:blur(14px);
+      background:linear-gradient(to right,rgba(15,23,42,.9),rgba(17,24,39,.6));
+      border-bottom:1px solid rgba(148,163,184,.3);
+      position:sticky;
+      top:0;
+      z-index:10;
+    }
+    .logo span{
+      font-weight:700;
+      font-size:20px;
+      background:linear-gradient(to right,#34d399,#22d3ee,#6366f1);
+      -webkit-background-clip:text;
+      color:transparent;
+    }
+    .tagline{font-size:12px;color:var(--muted);}
+    main{max-width:1100px;margin:20px auto 40px;padding:0 16px;}
+    h1{font-size:28px;margin-bottom:10px;}
+    .subtitle{color:var(--muted);max-width:620px;}
+    .grid{
+      display:grid;
+      grid-template-columns:2fr 1.4fr;
+      gap:18px;
+      margin-top:24px;
+    }
+    .card{
+      background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(15,23,42,.85));
+      border-radius:18px;
+      border:1px solid rgba(148,163,184,.35);
+      padding:18px 18px 16px;
+      box-shadow:0 18px 40px rgba(0,0,0,.55);
+      position:relative;
+      overflow:hidden;
+    }
+    .card::before{
+      content:"";
+      position:absolute;
+      inset:-40%;
+      background:radial-gradient(circle at top left,rgba(56,189,248,.07),transparent 60%);
+      opacity:.8;
+      pointer-events:none;
+    }
+    .card h2{margin:0 0 12px;font-size:18px;}
+    label{display:block;margin-top:8px;font-size:13px;color:var(--muted);}
+    input[type="number"]{
+      margin-top:4px;
+      background:#020617;
+      border:1px solid rgba(148,163,184,.7);
+      border-radius:8px;
+      padding:6px 8px;
+      color:var(--text);
+      width:100%;
+    }
+    .radios{margin-top:6px;display:flex;gap:16px;font-size:13px;}
+    .radios label{margin-top:0;color:var(--text);}
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:6px;
+      padding:4px 10px;
+      border-radius:999px;
+      background:rgba(15,118,110,.2);
+      border:1px solid rgba(45,212,191,.5);
+      font-size:11px;
+      color:#a5f3fc;
+      text-transform:uppercase;
+      letter-spacing:.06em;
+    }
+    button{
+      margin-top:14px;
+      padding:8px 18px;
+      border-radius:999px;
+      border:none;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:#0f172a;
+      font-weight:600;
+      cursor:pointer;
+      box-shadow:0 10px 25px rgba(56,189,248,.4);
+      transition:transform .12s ease,box-shadow .12s ease;
+      font-size:14px;
+    }
+    button:hover{
+      transform:translateY(-1px) scale(1.01);
+      box-shadow:0 14px 30px rgba(59,130,246,.55);
+    }
+    button:active{
+      transform:translateY(0) scale(.99);
+      box-shadow:0 6px 16px rgba(15,23,42,.9);
+    }
+    #indexCircle{
+      width:180px;
+      height:180px;
+      border-radius:50%;
+      background:conic-gradient(from 260deg, var(--accent) 0,var(--accent) 0,var(--warn) 0,var(--warn) 0,var(--danger) 0,var(--danger) 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      margin:8px auto 8px;
+      position:relative;
+    }
+    #indexCircle::before{
+      content:"";
+      position:absolute;
+      inset:16px;
+      background:radial-gradient(circle at top,#020617,#020617 60%,#020617 100%);
+      border-radius:inherit;
+      border:1px solid rgba(148,163,184,.4);
+    }
+    .index-value{
+      position:relative;
+      text-align:center;
+    }
+    .index-value span{
+      display:block;
+    }
+    .index-main{
+      font-size:40px;
+      font-weight:700;
+    }
+    .index-label{
+      font-size:12px;
+      color:var(--muted);
+      text-transform:uppercase;
+      letter-spacing:.15em;
+    }
+    .pill{
+      font-size:11px;
+      padding:3px 10px;
+      border-radius:999px;
+      margin-top:4px;
+      display:inline-block;
+    }
+    .pill-green{
+      background:rgba(34,197,94,.12);
+      border:1px solid rgba(34,197,94,.7);
+      color:#bbf7d0;
+    }
+    .pill-yellow{
+      background:rgba(250,204,21,.12);
+      border:1px solid rgba(250,204,21,.7);
+      color:#fef9c3;
+    }
+    .pill-red{
+      background:rgba(248,113,113,.12);
+      border:1px solid rgba(248,113,113,.7);
+      color:#fee2e2;
+    }
+    .metrics{
+      display:flex;
+      gap:12px;
+      flex-wrap:wrap;
+      margin-top:10px;
+    }
+    .metric{
+      flex:1 1 45%;
+      padding:8px 10px;
+      border-radius:12px;
+      background:rgba(15,23,42,.9);
+      border:1px solid rgba(75,85,99,.9);
+      font-size:12px;
+    }
+    .metric span{display:block;}
+    .metric-label{color:var(--muted);}
+    .metric-value{font-size:16px;font-weight:600;}
+    .metric-tag{font-size:11px;color:var(--muted);}
+    #timeline{
+      margin-top:8px;
+      list-style:none;
+      padding-left:0;
+      font-size:13px;
+    }
+    #timeline li{
+      margin-bottom:6px;
+      padding-left:14px;
+      position:relative;
+      color:var(--muted);
+    }
+    #timeline li::before{
+      content:"";
+      width:6px;height:6px;
+      border-radius:50%;
+      background:var(--accent);
+      position:absolute;
+      left:0;top:6px;
+    }
+    #summary{
+      margin-top:10px;
+      font-size:13px;
+    }
+    footer{
+      margin-top:32px;
+      padding:18px 0 12px;
+      font-size:11px;
+      color:var(--muted);
+      border-top:1px solid rgba(148,163,184,.3);
+      display:flex;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:6px;
+    }
+    .portfolio-link{
+      color:var(--accent);
+      text-decoration:none;
+    }
+    .portfolio-link:hover{
+      text-decoration:underline;
+    }
+    @media(max-width:800px){
+      .grid{grid-template-columns:1fr;}
+      header{padding:14px 18px;}
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <span>Digital Detox Lab</span>
+    <div class="tagline">Баланс між навчанням та цифровим світом</div>
+  </div>
+  <div class="chip">Фокус &nbsp;•&nbsp; усвідомленість</div>
+</header>
+
+<main>
+  <h1>Панель цифрового балансу</h1>
+  <p class="subtitle">Заповніть показники за день, щоб побачити свій індекс цифрового балансу та отримати персональні рекомендації щодо детоксикації.</p>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Вхідні дані за день</h2>
+      <label>Час у соцмережах (год):
+        <input type="number" id="social" min="0" step="0.25" value="3">
+      </label>
+      <label>Час в навчальних сервісах (год):
+        <input type="number" id="study" min="0" step="0.25" value="2.5">
+      </label>
+      <label>Загальний екранний час (год):
+        <input type="number" id="total" min="0" step="0.25" value="7">
+      </label>
+      <label>Кількість розблокувань смартфона:
+        <input type="number" id="unlocks" min="0" step="1" value="85">
+      </label>
+
+      <label>«No-Tech Morning» (перші 30 хв без екранів)</label>
+      <div class="radios">
+        <label><input type="radio" name="morning" value="yes" checked> Виконано</label>
+        <label><input type="radio" name="morning" value="no"> Не вдалося</label>
+      </div>
+
+      <label>«Цифрові вікна» для перевірки чатів</label>
+      <div class="radios">
+        <label><input type="radio" name="windows" value="yes" checked> Так, 2–4 рази/день</label>
+        <label><input type="radio" name="windows" value="no"> Постійно онлайн</label>
+      </div>
+
+      <label>Рівень втоми (1–5):
+        <input type="number" id="fatigue" min="1" max="5" value="3">
+      </label>
+      <label>Рівень тривожності через повідомлення (1–5):
+        <input type="number" id="anxiety" min="1" max="5" value="3">
+      </label>
+
+      <button onclick="analyze()">Проаналізувати день</button>
+    </div>
+
+    <div class="card">
+      <h2>Індекс цифрового балансу</h2>
+      <div id="indexCircle">
+        <div class="index-value">
+          <span class="index-main" id="indexValue">–</span>
+          <span class="index-label">з 100</span>
+          <span id="indexMood" class="pill pill-yellow">Очікування даних</span>
+        </div>
+      </div>
+      <div class="metrics">
+        <div class="metric">
+          <span class="metric-label">Частка навчального часу</span>
+          <span class="metric-value" id="studyShare">– %</span>
+          <span class="metric-tag" id="studyTag">порівняно з загальним</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Навантаження</span>
+          <span class="metric-value" id="loadLevel">–</span>
+          <span class="metric-tag" id="loadTag">екранний час та втома</span>
+        </div>
+      </div>
+      <div id="summary"></div>
+      <ul id="timeline"></ul>
+    </div>
+  </div>
+
+  <footer>
+    <div>Виконано в рамках курсової роботи <strong>Фантухом В. І.</strong> для здобувачів та викладачів АПСВТ.</div>
+    <div>Digital Balance Dashboard • 2026</div>
+    <a class="portfolio-link" href="../index.html#projects">← Повернутися до портфоліо</a>
+  </footer>
+</main>
+
+<script>
+function analyze(){
+  const social = parseFloat(document.getElementById('social').value) || 0;
+  const study = parseFloat(document.getElementById('study').value) || 0;
+  const total = parseFloat(document.getElementById('total').value) || 0;
+  const unlocks = parseInt(document.getElementById('unlocks').value) || 0;
+  const fatigue = parseInt(document.getElementById('fatigue').value) || 3;
+  const anxiety = parseInt(document.getElementById('anxiety').value) || 3;
+  const morning = document.querySelector('input[name="morning"]:checked').value;
+  const windows = document.querySelector('input[name="windows"]:checked').value;
+
+  let score = 100;
+
+  // базове навантаження
+  if (total > 8) score -= 22;
+  else if (total > 6) score -= 10;
+  else if (total < 4) score += 3;
+
+  if (social > 4) score -= 15;
+  else if (social > 2.5) score -= 6;
+
+  if (unlocks > 100) score -= 18;
+  else if (unlocks > 70) score -= 9;
+  else if (unlocks < 40) score += 4;
+
+  if (morning === "no") score -= 8;
+  else score += 3;
+
+  if (windows === "no") score -= 12;
+  else score += 4;
+
+  if (fatigue >= 4) score -= 8;
+  if (anxiety >= 4) score -= 8;
+
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  const indexEl = document.getElementById('indexValue');
+  const moodEl = document.getElementById('indexMood');
+  indexEl.textContent = score;
+
+  let moodText, moodClass;
+  if (score >= 75){
+    moodText = "Здоровий цифровий ритм";
+    moodClass = "pill pill-green";
+  } else if (score >= 55){
+    moodText = "Баланс під загрозою";
+    moodClass = "pill pill-yellow";
+  } else {
+    moodText = "Цифрове перевантаження";
+    moodClass = "pill pill-red";
+  }
+  moodEl.textContent = moodText;
+  moodEl.className = moodClass;
+
+  const studyShare = total > 0 ? Math.round((study/total)*100) : 0;
+  document.getElementById('studyShare').textContent = studyShare + " %";
+  document.getElementById('studyTag').textContent =
+    studyShare >= 40 ? "висока частка навчального часу" :
+    studyShare >= 25 ? "навчальний час збалансований" :
+    "домінують не навчальні активності";
+
+  let loadLevel, loadTag;
+  const loadScore = total + (fatigue-3)*0.7 + (anxiety-3)*0.7;
+  if (loadScore <= 5) { loadLevel="низьке"; loadTag="комфортний режим"; }
+  else if (loadScore <= 7.5) { loadLevel="помірне"; loadTag="потрібні мікропаузи від екранів"; }
+  else { loadLevel="високе"; loadTag="ризик цифрового вигорання"; }
+  document.getElementById('loadLevel').textContent = loadLevel;
+  document.getElementById('loadTag').textContent = loadTag;
+
+  const summary = [];
+  summary.push(score >= 75
+    ? "Ваш цифровий день збалансований: технології працюють на вас, а не проти вас."
+    : score >= 55
+      ? "Баланс підтримується, але окремі звички тягнуть до перевантаження."
+      : "Цифрові звички створюють істотне навантаження — варто переформатувати режим.");
+  if (windows === "no") summary.push("Головний пріоритет — ввести чіткі «цифрові вікна» і викинути постійний онлайн із рутини.");
+  if (morning === "no") summary.push("Спробуйте захистити перші 30 хвилин дня від смартфона — це якісно змінює відчуття контролю.");
+  if (fatigue >= 4 || anxiety >= 4) summary.push("Підвищені втома/тривога — сигнал подбати про сон і кількість «міні-перерв» без екранів.");
+
+  document.getElementById('summary').innerHTML =
+    "<strong>Ключовий висновок:</strong> " + summary[0] +
+    (summary.length>1 ? "<br><br><strong>Пріоритети змін:</strong> " + summary.slice(1).join(" ") : "");
+
+  const timeline = document.getElementById('timeline');
+  timeline.innerHTML = "";
+  const steps = [];
+  steps.push("Ранок: 30 хвилин без екранів, натомість вода, розминка, коротке планування дня.");
+  if (windows === "no" || score<80) steps.push("Навчальний блок: визначити 2–3 часові слоти для перевірки месенджерів, решту часу — вимкнені сповіщення.");
+  if (social>2.5) steps.push("Пообіді: обмежити соцмережі до 15–20 хвилин за один підхід, без нескінченного скролу.");
+  steps.push("Вечір: за годину до сну зменшити яскравість, прибрати робочі чати, переключитися на офлайн-активність.");
+
+  steps.forEach(s=>{
+    const li=document.createElement('li');
+    li.textContent=s;
+    timeline.appendChild(li);
+  });
+}
+</script>
+</body>
+</html>
